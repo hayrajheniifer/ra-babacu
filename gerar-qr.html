@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerador do QR-marcador – RA do babaçu</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:16px;background:#fbf3e2;color:#2b2118;line-height:1.4}
+h1{font-size:1.25rem;color:#6b4423}
+input{width:100%;padding:12px;font-size:1rem;border:2px solid #cdbb9a;border-radius:10px}
+button{margin-top:10px;width:100%;padding:12px;font-size:1rem;font-weight:600;border:0;border-radius:12px;background:#2f6b3a;color:#fff}
+button.s{background:#6b4423}
+canvas{width:100%;max-width:360px;display:block;margin:14px auto;border:1px solid #ccc;background:#fff}
+ol{padding-left:20px;font-size:.92rem}
+#saida{display:none}
+</style>
+</head>
+<body>
+<h1>QR-marcador da HQ</h1>
+<p>Este QR Code faz duas coisas: abre a experiência no celular e serve de marcador para a Realidade Aumentada.</p>
+<label for="u"><b>Endereço (HTTPS) onde o index.html foi publicado:</b></label>
+<input id="u" type="url" placeholder="https://seu-usuario.github.io/babacu-ra/">
+<button id="g">Gerar</button>
+
+<div id="saida">
+  <canvas id="c" width="800" height="800"></canvas>
+  <button id="png">⬇ Baixar qr-marcador.png (para imprimir na HQ)</button>
+  <button id="patt" class="s">⬇ Baixar qr-marcador.patt (colocar junto do index.html)</button>
+  <ol>
+    <li>Troque o desenho do fruto, no quadro 2, por este quadrado inteiro (com a moldura preta), com 4 a 6 cm de lado.</li>
+    <li>Publique o <code>qr-marcador.patt</code> na mesma pasta do <code>index.html</code>.</li>
+    <li>Teste: leia o QR com a câmera do celular, abra o link, toque em “Abrir câmera” e aponte de novo para o mesmo QR.</li>
+  </ol>
+</div>
+
+<div id="tmp" style="display:none"></div>
+<script>
+const $=s=>document.querySelector(s);
+function gerar(){
+  const url=$('#u').value.trim();if(!url){alert('Digite o endereço do site.');return}
+  const tmp=$('#tmp');tmp.innerHTML='';
+  new QRCode(tmp,{text:url,width:492,height:492,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.L});
+  const qr=tmp.querySelector('canvas');
+  const c=$('#c'),x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,800,800);
+  x.fillStyle='#000';x.fillRect(40,40,720,720);      // moldura preta
+  x.fillStyle='#fff';x.fillRect(130,130,540,540);    // área interna (75% do marcador)
+  x.drawImage(qr,154,154,492,492);
+  $('#saida').style.display='block';
+}
+function patt(){
+  const c=$('#c'),f=document.createElement('canvas');f.width=f.height=16;
+  const mid=document.createElement('canvas');mid.width=mid.height=64;
+  const mx=mid.getContext('2d');mx.imageSmoothingQuality='high';
+  mx.drawImage(c,130,130,540,540,0,0,64,64);
+  const fx=f.getContext('2d');fx.imageSmoothingQuality='high';
+  const blocos=[];
+  for(let k=0;k<4;k++){
+    fx.setTransform(1,0,0,1,0,0);fx.clearRect(0,0,16,16);
+    fx.translate(8,8);fx.rotate(-k*Math.PI/2);fx.drawImage(mid,0,0,64,64,-8,-8,16,16);
+    const d=fx.getImageData(0,0,16,16).data;let b='';
+    for(const ch of [2,1,0]){for(let y=0;y<16;y++){const l=[];for(let xx=0;xx<16;xx++)l.push(String(d[(y*16+xx)*4+ch]).padStart(3,' '));b+=l.join(' ')+'\n'}}
+    blocos.push(b);
+  }
+  return blocos.join('\n');
+}
+function baixar(nome,href){const a=document.createElement('a');a.download=nome;a.href=href;a.click()}
+$('#g').onclick=gerar;
+$('#png').onclick=()=>baixar('qr-marcador.png',$('#c').toDataURL('image/png'));
+$('#patt').onclick=()=>baixar('qr-marcador.patt',URL.createObjectURL(new Blob([patt()],{type:'text/plain'})));
+</script>
+</body>
+</html>

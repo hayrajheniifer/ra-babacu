@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>A jornada do mesocarpo do babaçu – RA</title>
+<script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
+<style>
+:root{--verde:#2f6b3a;--marrom:#6b4423;--creme:#fbf3e2;--ouro:#e0a867}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#1b2a1f;color:#2b2118}
+#cena{position:fixed;inset:0}
+.modo3d{background:radial-gradient(circle at 50% 35%,#3b5a3f,#15211a)}
+button{font:inherit;border:0;border-radius:14px;padding:12px 16px;background:var(--verde);color:#fff;font-weight:600;min-height:44px}
+button:active{transform:scale(.97)}
+#inicio{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px;background:linear-gradient(160deg,#2f6b3a,#6b4423);color:#fff;text-align:center}
+#inicio h1{font-size:1.5rem;margin:0}#inicio p{margin:0;opacity:.92;line-height:1.4}
+#inicio button{background:var(--creme);color:var(--marrom);font-size:1.05rem}
+#inicio small{opacity:.8;line-height:1.35}
+#app{position:fixed;inset:0;z-index:20;pointer-events:none;display:none}
+#app.on{display:block}
+.top{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+#status{background:rgba(0,0,0,.65);color:#fff;border-radius:12px;padding:8px 12px;font-size:.85rem;max-width:75%}
+.top button{pointer-events:auto;background:rgba(0,0,0,.65);padding:8px 12px;min-height:40px}
+.card{pointer-events:auto;position:absolute;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));background:var(--creme);border-radius:18px;padding:12px 14px;max-height:44vh;overflow:auto;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#cdbb9a}.dots i.a{background:var(--verde);transform:scale(1.3)}
+h2{margin:0 0 4px;font-size:1.05rem;color:var(--marrom)}
+#d{margin:0;font-size:.92rem;line-height:1.38}
+#etapa{font-weight:700;color:var(--verde);margin:6px 0 0;font-size:.9rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:.78rem;border-radius:20px;padding:4px 10px;color:#fff;font-weight:600}
+.tabs{display:flex;gap:6px;margin-top:8px}.tabs button{flex:1;padding:8px 4px;font-size:.8rem;background:#d9cbb0;color:var(--marrom)}.tabs button.a{background:var(--verde);color:#fff}
+.nav{display:flex;gap:8px;margin-top:10px}.nav button{flex:1}.nav #ant{background:#8a7a64}
+.pergunta{margin-top:8px;font-size:.85rem;background:#fff;border-left:4px solid var(--ouro);padding:6px 8px;border-radius:6px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="cena"></div>
+
+<div id="inicio" class="ui">
+  <h1>A jornada do mesocarpo do babaçu</h1>
+  <p>Alimentícia ou medicinal? Explore o fruto em 3D e descubra o que existe dentro dele.</p>
+  <button id="bAR">📷 Abrir câmera (Realidade Aumentada)</button>
+  <button id="b3D">🧊 Ver em 3D (sem câmera)</button>
+  <small>Para a RA, aponte a câmera para o marcador impresso na página da HQ e deixe-o bem iluminado. Será pedida a permissão da câmera.</small>
+</div>
+
+<div id="app">
+  <div class="top"><div id="status">Aponte a câmera para o marcador da HQ</div><button id="trocar">↻ Modo</button></div>
+  <div class="card">
+    <div class="dots" id="dots"></div>
+    <h2 id="t"></h2>
+    <p id="d"></p>
+    <p id="etapa" class="hide"></p>
+    <div class="chips hide" id="chips">
+      <span class="chip" style="background:#8b5a36">Epicarpo</span>
+      <span class="chip" style="background:#c98a3d">Mesocarpo</span>
+      <span class="chip" style="background:#4e2d14">Endocarpo</span>
+      <span class="chip" style="background:#9a9486">Amêndoas</span>
+    </div>
+    <div class="tabs hide" id="tabs">
+      <button data-i="0">Carboidratos</button><button data-i="1">Fibras</button><button data-i="2">Fenólicos</button>
+    </div>
+    <div class="pergunta hide" id="perg">🤔 Pense: com base no que viu, o mesocarpo é alimento, remédio ou os dois? Registre sua hipótese na HQ.</div>
+    <div class="nav"><button id="ant">‹ Anterior</button><button id="prox">Próximo ›</button></div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const C={epi:'#8b5a36',meso:'#e0a867',endo:'#4e2d14',seed:'#f3eee4',farinha:'#f1e2bd'};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+let base=.35,auto=true,stage=0,modo=null,t4=0,rodando=false;
+const rig={rx:15,ry:0,s:1,trx:15,try:0,ts:1};
+
+/* ---------- Componentes A-Frame ---------- */
+AFRAME.registerComponent('rig',{tick(){
+  if(auto)rig.try+=.25;
+  rig.rx+=(rig.trx-rig.rx)*.1;rig.ry+=(rig.try-rig.ry)*.1;rig.s+=(rig.ts-rig.s)*.1;
+  const o=this.el.object3D;o.rotation.set(rig.rx*Math.PI/180,rig.ry*Math.PI/180,0,'YXZ');o.scale.setScalar(rig.s*base);
+}});
+AFRAME.registerComponent('po',{
+  init(){this.p=[];for(let i=0;i<80;i++){const e=document.createElement('a-sphere');e.setAttribute('radius',.035);e.setAttribute('color',C.farinha);this.el.appendChild(e);this.p.push({e,y:-9,v:0,x:0,z:0,w:Math.random()*2500})}},
+  tick(t,dt){
+    const pile=$('#pilha');const el=(performance.now()-t4)/1000;
+    const k=stage>=5?1:clamp(el/9,0,1);
+    if(pile)pile.object3D.scale.set(.2+.8*k,.1+.9*k,.2+.8*k);
+    this.p.forEach(p=>{
+      if(!rodando){p.e.object3D.visible=false;return}
+      p.e.object3D.visible=true;
+      if(p.w>0){p.w-=dt;p.e.object3D.visible=false;if(p.w<=0){p.x=(Math.random()-.5)*.3;p.z=(Math.random()-.5)*.3;p.y=1;p.v=0}return}
+      p.v+=dt*.004;p.y-=p.v*dt/1000;
+      if(p.y<-.35){p.w=Math.random()*400}
+      p.e.object3D.position.set(p.x,p.y,p.z);
+    });
+  }});
+
+/* ---------- Construção do modelo ---------- */
+const hemi=(cls,r,col,top)=>`<a-sphere class="${cls}" radius="${r}" scale="1 1.3 1" theta-start="${top?0:90}" theta-length="90" segments-width="36" segments-height="14" material="color:${col};side:double;roughness:.85;transparent:true;opacity:1"></a-sphere>`;
+function face(top){
+  const rot=top?'90 0 0':'-90 0 0',y=top?-.002:.002;
+  let h=`<a-ring class="epi" radius-inner=".93" radius-outer="1" rotation="${rot}" position="0 ${y} 0" material="color:${C.epi};side:double;transparent:true"></a-ring>
+  <a-ring class="meso" radius-inner=".62" radius-outer=".93" rotation="${rot}" position="0 ${y} 0" material="color:${C.meso};side:double;transparent:true;emissive:#ffb347;emissiveIntensity:0"></a-ring>
+  <a-circle class="endo" radius=".62" rotation="${rot}" position="0 ${y} 0" material="color:${C.endo};side:double;transparent:true"></a-circle>`;
+  for(let i=0;i<6;i++){const a=i*60,r=.36;
+    h+=`<a-entity position="${(r*Math.cos(a*Math.PI/180)).toFixed(3)} ${top?-.02:.02} ${(r*Math.sin(a*Math.PI/180)).toFixed(3)}" rotation="0 ${-a} 0"><a-sphere class="seed" radius=".16" scale="1.5 .5 .9" material="color:${C.seed};transparent:true"></a-sphere></a-entity>`}
+  return h;
+}
+const metade=top=>`<a-entity id="${top?'topo':'baixo'}">${hemi('epi',1,C.epi,top)}${hemi('meso',.93,C.meso,top)}${hemi('endo',.62,C.endo,top)}${face(top)}${top?`<a-cone class="epi" radius-bottom=".3" radius-top="0" height=".55" position="0 1.4 0" material="color:${C.epi};transparent:true"></a-cone>`:''}</a-entity>`;
+
+function motivos(){
+  let a='<a-entity id="m0" visible="false">';
+  for(let i=0;i<16;i++){const u=Math.acos(1-2*(i+.5)/16),v=Math.PI*(1+Math.sqrt(5))*i;
+    a+=`<a-sphere radius=".14" position="${(.5*Math.sin(u)*Math.cos(v)).toFixed(2)} ${(.5*Math.cos(u)).toFixed(2)} ${(.5*Math.sin(u)*Math.sin(v)).toFixed(2)}" material="color:#f6ead0;roughness:.5"></a-sphere>`}
+  a+='</a-entity><a-entity id="m1" visible="false">';
+  for(let i=0;i<9;i++){const x=(i%3-1)*.18,z=(Math.floor(i/3)-1)*.18;
+    a+=`<a-cylinder radius=".035" height="1.3" position="${x} 0 ${z}" rotation="${(i*7)%20-10} 0 ${(i*11)%20-10}" material="color:#9cb35a"></a-cylinder>`}
+  a+='</a-entity><a-entity id="m2" visible="false" position="-.2 -.25 0">';
+  [[0,0],[.45,.26],[0,.52]].forEach(p=>{a+=`<a-torus radius=".3" radius-tubular=".035" segments-tubular="6" segments-radial="8" position="${p[0]} ${p[1]} 0" material="color:#a24dbf;metalness:.2"></a-torus>`});
+  a+='</a-entity>';return a;
+}
+function modelo(){return `
+<a-entity id="rot" rig position="0 ${modo=='ar'?.55:0} 0">
+  <a-entity id="fruto">${metade(false)}${metade(true)}</a-entity>
+  <a-entity id="proc" position="0.7 -.2 0" visible="false">
+    <a-cone position="0 1.25 0" radius-bottom=".12" radius-top=".5" height=".6" material="color:#8c96a0;metalness:.5;side:double" id="funil"></a-cone>
+    <a-sphere radius=".9" theta-start="90" theta-length="90" position="0 -.2 0" material="color:#c8c1b4;side:double;roughness:.7"></a-sphere>
+    <a-sphere id="pilha" radius=".62" position="0 -.55 0" material="color:${C.farinha};roughness:1"></a-sphere>
+    <a-entity po></a-entity>
+    <a-entity id="mot" position="0 1 0" animation="property:rotation;to:0 360 0;loop:true;dur:9000;easing:linear">${motivos()}</a-entity>
+  </a-entity>
+</a-entity>`}
+const luzes='<a-entity light="type:ambient;intensity:.9"></a-entity><a-entity light="type:directional;intensity:.8" position="1 3 2"></a-entity>';
+
+/* ---------- Conteúdo ---------- */
+const E=[
+{t:'1. O fruto do babaçu',d:'O babaçu (<i>Attalea speciosa</i>) é uma palmeira típica da Amazônia e da Mata dos Cocais. Seu fruto é um coco de casca muito dura. Arraste com um dedo para girar e use dois dedos para ampliar.',rx:15,ts:1},
+{t:'2. Abrindo o fruto',d:'Ao cortar o fruto ao meio, vemos que ele não é maciço: há camadas organizadas, uma dentro da outra.',rx:30,ts:1},
+{t:'3. As partes do fruto',d:'<b>Epicarpo</b>: casca externa fina. <b>Mesocarpo</b>: camada intermediária, amilácea e fibrosa. <b>Endocarpo</b>: camada lenhosa e muito dura. <b>Amêndoas</b>: sementes ricas em óleo, em geral de 3 a 6 por fruto.',rx:42,ts:1,chips:1},
+{t:'4. Em destaque: o mesocarpo',d:'O mesocarpo corresponde a cerca de um quinto da massa do fruto (varia entre frutos). É a parte clara e farinácea que, por muito tempo, foi vista só como resíduo.',rx:42,ts:1,chips:1},
+{t:'5. Do mesocarpo à farinha',d:'O mesocarpo é retirado, seco e moído. Depois de peneirado, vira uma farinha usada na alimentação e na medicina popular.',rx:8,ts:.8,etapa:1},
+{t:'6. O que há na farinha?',d:'',rx:8,ts:.8,tabs:1}
+];
+const INFO=[
+ '<b>Carboidratos:</b> o mesocarpo é rico em amido, um polissacarídeo de reserva formado por longas cadeias de glicose (amilose e amilopectina). Fornece energia e dá à farinha a capacidade de engrossar mingaus, bolos e pães.',
+ '<b>Fibras:</b> celulose, hemicelulose e pectinas. Nosso corpo não digere essas moléculas: elas aumentam a saciedade, ajudam o trânsito intestinal e podem reduzir a velocidade de absorção da glicose.',
+ '<b>Compostos fenólicos:</b> taninos, flavonoides e ácidos fenólicos, com anéis aromáticos e grupos hidroxila. Têm ação antioxidante in vitro e justificam o uso popular contra inflamações e problemas gástricos. As evidências são em grande parte pré-clínicas e não substituem tratamento médico.'
+];
+const ETAPAS=['Extração do mesocarpo','Secagem','Moagem','Peneiramento','Farinha do mesocarpo'];
+let aba=0,etapaTimer=null;
+
+function setOp(cls,op,pulse){$$('#rot .'+cls).forEach(e=>{e.setAttribute('animation__o',{property:'material.opacity',to:op,dur:700});
+  e.removeAttribute('animation__p');if(pulse){e.setAttribute('material','emissiveIntensity',.1);e.setAttribute('animation__p',{property:'material.emissiveIntensity',from:.1,to:.9,dir:'alternate',loop:true,dur:800})}else if(e.getAttribute('material').emissiveIntensity!==undefined&&cls=='meso'){e.setAttribute('material','emissiveIntensity',0)}})}
+const mv=(id,pos,rot,sc)=>{const e=$(id);e.setAttribute('animation__m',{property:'position',to:pos,dur:1000,easing:'easeInOutQuad'});
+  if(rot)e.setAttribute('animation__r',{property:'rotation',to:rot,dur:1000,easing:'easeInOutQuad'});
+  if(sc)e.setAttribute('animation__s',{property:'scale',to:sc,dur:1000,easing:'easeInOutQuad'})};
+
+function setStage(n){
+  stage=clamp(n,0,E.length-1);const e=E[stage];
+  rig.trx=e.rx;rig.ts=e.ts;
+  // fruto
+  const aberto=stage>=1;
+  if(aberto)mv('#topo','0 .25 -1.4','-100 0 0');else mv('#topo','0 0 0','0 0 0');
+  const dim=stage==3?.12:1;
+  setOp('epi',stage>=3&&stage<5?.12:(stage>=5?0:1));
+  setOp('endo',stage>=3&&stage<5?.12:(stage>=5?0:1));
+  setOp('seed',stage>=3&&stage<5?.12:(stage>=5?0:1));
+  setOp('meso',stage>=5?0:1,stage==3);
+  if(stage>=4)mv('#fruto','-1.9 .8 0',null,'.45 .45 .45');else mv('#fruto','0 0 0',null,'1 1 1');
+  // processo
+  $('#proc').setAttribute('visible',stage>=4);
+  $('#funil').setAttribute('visible',stage==4);
+  rodando=stage==4;if(stage==4)t4=performance.now();
+  clearInterval(etapaTimer);
+  if(stage==4){let i=0;const f=()=>{$('#etapa').textContent='▶ '+ETAPAS[i%ETAPAS.length];i++};f();etapaTimer=setInterval(f,1800)}
+  // UI
+  $('#t').textContent=e.t;
+  $('#d').innerHTML=stage==5?INFO[aba]:e.d;
+  $('#chips').classList.toggle('hide',!e.chips);
+  $('#etapa').classList.toggle('hide',!e.etapa);
+  $('#tabs').classList.toggle('hide',!e.tabs);
+  $('#perg').classList.toggle('hide',!e.tabs);
+  if(e.tabs)setAba(aba);
+  $$('#dots i').forEach((d,i)=>d.classList.toggle('a',i==stage));
+  $('#ant').disabled=stage==0;$('#prox').disabled=stage==E.length-1;
+  $('#ant').style.opacity=stage==0?.45:1;$('#prox').style.opacity=stage==E.length-1?.45:1;
+}
+function setAba(i){aba=i;$$('#tabs button').forEach((b,j)=>b.classList.toggle('a',j==i));
+  $('#d').innerHTML=INFO[i];[0,1,2].forEach(j=>$('#m'+j).setAttribute('visible',j==i))}
+
+/* ---------- Início ---------- */
+function iniciar(m){
+  modo=m;base=m=='ar'?.35:.62;
+  let h;
+  if(m=='ar'){
+    h=`<a-scene vr-mode-ui="enabled:false" renderer="logarithmicDepthBuffer:true;alpha:true;antialias:true" arjs="sourceType:webcam;debugUIEnabled:false;detectionMode:mono;patternRatio:0.75;sourceWidth:1280;sourceHeight:960;displayWidth:1280;displayHeight:960">
+      ${luzes}<a-marker id="marker" type="pattern" url="qr-marcador.patt" smooth="true" smoothCount="8" smoothTolerance=".01" smoothThreshold="4">${modelo()}</a-marker>
+      <a-entity camera></a-entity></a-scene>`;
+  }else{
+    document.body.classList.add('modo3d');
+    h=`<a-scene vr-mode-ui="enabled:false" renderer="alpha:true;antialias:true" background="transparent:true">
+      ${luzes}<a-entity position="0 0 -3.4">${modelo()}</a-entity><a-entity camera look-controls="enabled:false" position="0 0 0"></a-entity></a-scene>`;
+  }
+  $('#cena').innerHTML=h;
+  $('#inicio').classList.add('hide');$('#app').classList.add('on');
+  $('#dots').innerHTML=E.map(()=>'<i></i>').join('');
+  const sc=$('a-scene');
+  const pronto=()=>{
+    setStage(0);
+    if(m=='ar'){const mk=$('#marker');mk.addEventListener('markerFound',()=>$('#status').classList.add('hide'));mk.addEventListener('markerLost',()=>$('#status').classList.remove('hide'))}
+    else $('#status').textContent='Modo 3D: arraste para girar, pince para ampliar';
+  };
+  if(sc.hasLoaded)pronto();else sc.addEventListener('loaded',pronto);
+}
+$('#bAR').onclick=()=>iniciar('ar');
+$('#b3D').onclick=()=>iniciar('3d');
+$('#trocar').onclick=()=>location.reload();
+$('#prox').onclick=()=>{auto=stage<1;setStage(stage+1)};
+$('#ant').onclick=()=>setStage(stage-1);
+$$('#tabs button').forEach(b=>b.onclick=()=>setAba(+b.dataset.i));
+$('#dots').onclick=e=>{const i=[...$('#dots').children].indexOf(e.target);if(i>=0)setStage(i)};
+
+/* ---------- Gestos: girar (1 dedo) e ampliar (2 dedos) ---------- */
+const pts=new Map();let d0=1,s0=1;
+const dist=()=>{const a=[...pts.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};
+addEventListener('pointerdown',e=>{if(e.target.closest('.card,button,#inicio'))return;pts.set(e.pointerId,[e.clientX,e.clientY]);auto=false;if(pts.size==2){d0=dist();s0=rig.ts}});
+addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;
+  if(pts.size==1){rig.try+=(e.clientX-p[0])*.6;rig.trx=clamp(rig.trx+(e.clientY-p[1])*.4,-85,85)}
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size==2)rig.ts=clamp(s0*dist()/d0,.4,2.6)});
+['pointerup','pointercancel'].forEach(k=>addEventListener(k,e=>pts.delete(e.pointerId)));
+</script>
+</body>
+</html>
